@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Management System Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body onload="checkAuth()">
+
+<div id="login-overlay">
+    <div class="login-card">
+        <i class="fas fa-user-shield" style="font-size: 50px; color: var(--success); margin-bottom: 20px;"></i>
+        <h2>Admin Login</h2>
+        <input type="text" id="admin-user" placeholder="Username">
+        <input type="password" id="admin-pass" placeholder="Password">
+        <button class="btn btn-success" style="width:100%" onclick="login()">LOGIN</button>
+    </div>
+</div>
+
+<aside class="sidebar">
+    <div class="sidebar-brand"><i class="fas fa-fingerprint"></i> ATTENDANCE PRO</div>
+    <div class="nav-item active" onclick="switchTab('dashboard',this)"><i class="fas fa-desktop"></i> Monitoring</div>
+    <div class="nav-item" onclick="switchTab('enroll',this)"><i class="fas fa-user-plus"></i> Student Registration</div>
+    <div class="nav-item" onclick="switchTab('change-finger',this)"><i class="fas fa-sync-alt"></i> Change Fingerprint</div>
+    <div class="nav-item" onclick="switchTab('subject-tab',this)"><i class="fas fa-book"></i> Subjects & Mapping</div>
+    <div class="nav-item" onclick="switchTab('summary',this)"><i class="fas fa-file-alt"></i> Academic Reports</div>
+    <div class="nav-item" onclick="switchTab('settings',this)"><i class="fas fa-cog"></i> Settings</div>
+    <div class="nav-item logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
+</aside>
+
+<main class="main">
+    <header>
+        <h2 id="tab-title">Monitoring</h2>
+        <div class="status-badge">
+            <div id="conn-dot" class="dot"></div>
+            <span id="conn-text">CHECKING...</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="lcd-label">Device Status</div>
+            <div class="lcd-display" id="lcd-text">INITIALIZING...</div>
+        </div>
+
+        <!-- Monitoring Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="card">
+                <h3>Live Attendance Logs</h3>
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <input type="date" id="log-filter-date" onchange="renderLogs()">
+                    <input type="text" id="log-search" placeholder="Search name or ID..." onkeyup="renderLogs()">
+                </div>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr><th>Date</th><th>ID</th><th>Name</th><th>Time In</th><th>Time Out</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="log-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subjects & Mapping -->
+        <div id="subject-tab" class="tab-content">
+            <div class="card">
+                <h3>Create Subject</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 100px; gap:10px;">
+                    <input type="text" id="sub-name" placeholder="Subject Name">
+                    <input type="text" id="sub-room" placeholder="Classroom (e.g. Room 101)">
+                    <input type="number" id="sub-sessions" value="14" placeholder="Sessions">
+                </div>
+                <button class="btn btn-success" onclick="addSubject()">CREATE SUBJECT</button>
+                <div id="subject-list" class="subject-grid"></div>
+            </div>
+            <div class="card">
+                <h3>Import Daily Data to Subject</h3>
+                <div style="display:flex; gap:10px;">
+                    <input type="date" id="import-date">
+                    <select id="import-subject-id"></select>
+                    <button class="btn btn-primary" onclick="mapLogsToSubject()">IMPORT DATA</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enrollment & Change -->
+        <div id="enroll" class="tab-content">
+            <div class="card">
+                <h3>Enroll Student</h3>
+                <input type="number" id="reg-id" placeholder="Finger ID (1-127)">
+                <input type="text" id="reg-name" placeholder="Full Name">
+                <button class="btn btn-primary" onclick="sendCmd('enroll')">START ENROLLMENT</button>
+                <hr style="margin:20px 0;">
+                <h3 style="color:var(--danger)">Delete Student</h3>
+                <input type="number" id="del-id" placeholder="ID to delete">
+                <button class="btn btn-danger" onclick="sendCmd('delete')">DELETE USER</button>
+            </div>
+        </div>
+
+        <div id="change-finger" class="tab-content">
+            <div class="card">
+                <h3>Change Fingerprint</h3>
+                <input type="number" id="chg-id" placeholder="Student ID">
+                <button class="btn btn-success" onclick="sendCmd('change')">RE-SCAN FINGERPRINT</button>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="summary" class="tab-content">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <h3>Academic Reports</h3>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <select id="report-mode" onchange="toggleReportFilters()" style="width:150px; margin:0;">
+                            <option value="classroom">By Classroom</option>
+                            <option value="subject">By Subject</option>
+                        </select>
+                        <select id="filter-classroom" onchange="updateSummary()" style="width:200px; margin:0;"></select>
+                        <select id="filter-subject-report" onchange="updateSummary()" style="width:200px; margin:0; display:none;"></select>
+                    </div>
+                </div>
+
+                <div id="classroom-reports-container" style="margin-top:20px;"></div>
+
+                <div style="margin-top:20px; display:flex; gap:10px;">
+                    <button class="btn btn-success" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Export Excel</button>
+                    <button class="btn btn-primary" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div id="settings" class="tab-content">
+            <div class="card">
+                <h3>Configuration</h3>
+                <label>Check-In Late Threshold</label>
+                <input type="time" id="t-late" value="08:45">
+                <label>Check-Out Threshold</label>
+                <input type="time" id="t-out" value="11:30">
+                <button class="btn btn-primary" onclick="saveSettings()">SYNC SETTINGS</button>
+                <hr style="margin:20px 0;">
+                <h3>Admin Credentials</h3>
+                <input type="text" id="new-admin-user" placeholder="Username">
+                <input type="password" id="new-admin-pass" placeholder="Password">
+                <button class="btn btn-success" onclick="updateAdminAuth()">UPDATE ADMIN</button>
+            </div>
+        </div>
+    </div>
+</main>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
